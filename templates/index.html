@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LORDIK AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif}
+header{height:75px;border-bottom:1px solid #252525;display:flex;
+align-items:center;justify-content:space-between;padding:0 7%}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px}
+nav a{color:#aaa;text-decoration:none;margin-left:25px}
+main{min-height:75vh;display:flex;align-items:center;justify-content:center;
+text-align:center;padding:35px}
+.content{max-width:750px}
+h1{font-size:clamp(42px,8vw,78px);margin:0 0 20px}
+p{color:#999;font-size:19px;line-height:1.6}
+.btn{display:inline-block;background:#fff;color:#111;padding:15px 28px;
+border-radius:12px;text-decoration:none;font-weight:bold;margin-top:20px}
+.features{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;margin-top:55px}
+.feature{background:#171717;border:1px solid #292929;padding:22px;
+border-radius:15px;width:190px}
+footer{text-align:center;padding:30px;color:#666;border-top:1px solid #222}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">LORDIK AI</div>
+<nav><a href="/">Главная</a><a href="#features">Возможности</a></nav>
+</header>
+<main>
+<div class="content">
+<h1>Твой ИИ.<br>Твои возможности.</h1>
+<p>LORDIK AI — искусственный интеллект для общения,
+идей, творчества и программирования.</p>
+{% if user %}
+<a class="btn" href="/chat">Открыть LORDIK AI</a>
+{% else %}
+<a class="btn" href="/login/google">Продолжить с Google</a>
+{% endif %}
+<div class="features" id="features">
+<div class="feature"><h3>AI Chat</h3><p>Умное общение</p></div>
+<div class="feature"><h3>Image AI</h3><p>Создание изображений</p></div>
+<div class="feature"><h3>Code AI</h3><p>Помощь с кодом</p></div>
+</div>
+</div>
+</main>
+<footer>LORDIK AI © 2026</footer>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LORDIK AI 1.1</title>
+<style>
+:root{--bg:#090909;--panel:#141414;--field:#080808;--text:#f4f4f4;--line:#303030;--muted:#999}
+body.light{--bg:#eee;--panel:#fff;--field:#f5f5f5;--text:#171717;--line:#ddd;--muted:#666}
+body.midnight{--bg:#050814;--panel:#0d1425;--field:#080e1c;--line:#26334e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px Arial}
+header{padding:20px 25px;border-bottom:1px solid var(--line);font-size:23px;font-weight:bold;letter-spacing:2px}
+main{max-width:1050px;margin:25px auto;padding:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:16px}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px}
+button{padding:11px 15px;border:0;border-radius:8px;margin:4px;background:var(--text);color:var(--bg);font-weight:bold;cursor:pointer}
+.secondary{background:#333;color:white}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:230px 1fr;gap:14px}
+#chatbox{height:350px;overflow:auto;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:12px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;margin:8px 0;border-radius:9px;background:var(--panel)}
+.me{border:1px solid var(--line)}.ai{border:1px solid #555}
+.chatitem{display:block;width:100%;text-align:left;background:var(--field);color:var(--text);overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>LORDIK AI <span class="muted">1.1</span></header>
+<main>
+{% if not logged_in %}
+<section class="panel">
+<h2>Добро пожаловать в LORDIK AI</h2>
+<p class="muted">Войди или зарегистрируйся через Google.</p>
+<a href="/login/google"><button>Продолжить с Google</button></a>
+<p class="muted">Пароль вводится только на официальной странице Google.</p>
+</section>
+{% else %}
+<section class="panel">
+<h2>Мой профиль</h2>
+<div id="account">Загрузка...</div>
+<label>Оформление</label>
+<select id="theme" onchange="saveTheme()">
+<option value="dark">Тёмное</option>
+<option value="light">Светлое</option>
+<option value="midnight">Полночь</option>
+</select>
+<button class="secondary" onclick="logout()">Выйти</button>
+<p class="muted">PLUS: увеличенные лимиты и дополнительные возможности. Оплата пока не подключена.</p>
+</section>
+
+<section class="panel">
+<h3>OpenAI API KEY</h3>
+<input id="apiKey" type="password" placeholder="Твой API-ключ">
+<button onclick="saveKey()">Сохранить ключ</button>
+<div id="keyStatus" class="muted"></div>
+</section>
+
+<div class="grid">
+<section class="panel">
+<h3>История чатов</h3>
+<button onclick="newChat()">Новый чат</button>
+<div id="chatlist"></div>
+</section>
+<section class="panel">
+<h3>LORDIK AI CHAT</h3>
+<div id="chatbox"></div>
+<textarea id="message" rows="3" placeholder="Напиши сообщение..."></textarea>
+<button onclick="sendMessage()">Отправить</button>
+<div id="chatStatus" class="muted"></div>
+</section>
+</div>
+
+<section class="panel">
+<h3>Загрузка файлов</h3>
+<input type="file" id="file">
+<button onclick="uploadFile()">Загрузить</button>
+<div id="fileStatus" class="muted">Поддерживаются TXT, MD, CSV, JSON, PDF, DOCX, XLSX, PNG, JPG, WEBP.</div>
+</section>
+
+<section class="panel">
+<h3>Генерация изображений</h3>
+<textarea id="imagePrompt" rows="2" placeholder="Опиши изображение..."></textarea>
+<button onclick="makeImage()">Создать изображение</button>
+<div id="imageStatus" class="muted"></div>
+<img id="generatedImage" style="display:none;max-width:100%;margin-top:12px;border-radius:12px">
+</section>
+{% endif %}
+</main>
+<script>
+const csrf={{ csrf|tojson }};
+let currentChat=null;
+
+async function post(url,data){
+ const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify(data)});
+ const j=await r.json();if(!r.ok)throw Error(j.error||"Ошибка");return j;
+}
+function addMessage(t,k){
+ const d=document.createElement("div");d.className="msg "+k;d.textContent=t;
+ const b=document.getElementById("chatbox");b.appendChild(d);b.scrollTop=b.scrollHeight;
+}
+async function loadAccount(){
+ try{
+  const r=await fetch("/api/account");const a=await r.json();if(!r.ok)throw Error(a.error);
+  document.getElementById("account").textContent=
+   `${a.name||"Пользователь"} · ${a.email} · Тариф: ${a.plan.toUpperCase()} · Лимит: ${a.message_limit}`;
+  document.getElementById("theme").value=a.theme;document.body.className=a.theme;
+ }catch(e){document.getElementById("account").textContent=e.message;}
+}
+async function saveTheme(){
+ try{const theme=document.getElementById("theme").value;await post("/api/profile",{theme});document.body.className=theme;}
+ catch(e){alert(e.message);}
+}
+async function saveKey(){
+ try{const j=await post("/api/save-key",{api_key:document.getElementById("apiKey").value});document.getElementById("apiKey").value="";document.getElementById("keyStatus").textContent=j.message;}
+ catch(e){document.getElementById("keyStatus").textContent=e.message;}
+}
+async function loadChats(){
+ const r=await fetch("/api/chats");const j=await r.json();const box=document.getElementById("chatlist");box.innerHTML="";
+ (j.chats||[]).forEach(c=>{const b=document.createElement("button");b.className="chatitem";b.textContent=c.title;b.onclick=()=>openChat(c.id);box.appendChild(b);});
+}
+async function openChat(id){
+ currentChat=id;const r=await fetch("/api/chats/"+id);const j=await r.json();
+ const box=document.getElementById("chatbox");box.innerHTML="";
+ (j.messages||[]).forEach(m=>addMessage(m.content,m.role==="user"?"me":"ai"));
+}
+function newChat(){currentChat=null;document.getElementById("chatbox").innerHTML="";}
+async function sendMessage(){
+ const f=document.getElementById("message"),t=f.value.trim();if(!t)return;f.value="";
+ addMessage(t,"me");document.getElementById("chatStatus").textContent="Думаю...";
+ try{
+  const j=await post("/api/chat",{message:t,chat_id:currentChat});currentChat=j.chat_id;
+  addMessage(j.answer,"ai");document.getElementById("chatStatus").textContent="";loadChats();
+ }catch(e){document.getElementById("chatStatus").textContent=e.message;}
+}
+async function uploadFile(){
+ const f=document.getElementById("file").files[0];if(!f)return;
+ const data=new FormData();data.append("file",f);
+ try{
+  const r=await fetch("/api/upload",{method:"POST",headers:{"X-CSRF-Token":csrf},body:data});
+  const j=await r.json();if(!r.ok)throw Error(j.error);
+  document.getElementById("fileStatus").textContent=j.message+": "+j.name;
+ }catch(e){document.getElementById("fileStatus").textContent=e.message;}
+}
+async function makeImage(){
+ const s=document.getElementById("imageStatus");s.textContent="Генерация...";
+ try{
+  const j=await post("/api/image",{prompt:document.getElementById("imagePrompt").value});
+  const img=document.getElementById("generatedImage");
+  img.src="data:"+j.mime_type+";base64,"+j.image_data;img.style.display="block";s.textContent="Готово";
+ }catch(e){s.textContent=e.message;}
+}
+async function logout(){
+ try{const j=await post("/api/logout",{});location.href=j.redirect;}
+ catch(e){alert(e.message);}
+}
+{% if logged_in %}
+loadAccount();loadChats();
+{% endif %}
+</script>
+</body>
+</html>

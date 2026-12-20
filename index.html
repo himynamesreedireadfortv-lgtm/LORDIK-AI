@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LORDIK AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: #090909;
+    color: #eeeeee;
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    display: flex;
+}
+.sidebar {
+    width: 250px;
+    background: #101010;
+    border-right: 1px solid #222;
+    padding: 22px;
+}
+.logo { font-size: 24px; font-weight: bold; margin-bottom: 35px; }
+.newchat {
+    background: #202020;
+    border: 1px solid #333;
+    padding: 13px;
+    border-radius: 10px;
+    color: white;
+    cursor: pointer;
+    width: 100%;
+}
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 25px;
+    position: relative;
+}
+.top { width: 100%; color: #888; font-size: 14px; }
+.welcome { margin: auto; text-align: center; }
+.welcome h1 { font-size: 42px; margin-bottom: 12px; }
+.welcome p { color: #777; }
+.chat {
+    width: min(750px, 95%);
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+}
+input {
+    flex: 1;
+    background: #171717;
+    border: 1px solid #333;
+    border-radius: 14px;
+    padding: 17px;
+    color: white;
+    outline: none;
+}
+button.send {
+    background: #eeeeee;
+    color: black;
+    border: 0;
+    border-radius: 12px;
+    padding: 0 23px;
+    cursor: pointer;
+}
+.messages {
+    width: min(750px, 95%);
+    overflow-y: auto;
+    flex: 1;
+    margin: 20px 0;
+}
+.message { padding: 15px; margin-bottom: 12px; border-radius: 12px; line-height: 1.5; }
+.user { background: #202020; }
+.bot { background: #111; border: 1px solid #252525; }
+@media(max-width:650px) {
+    .sidebar { width: 65px; padding: 12px; }
+    .sidebar .logo { font-size: 12px; }
+    .newchat { font-size: 10px; padding: 8px 2px; }
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="logo">LORDIK AI</div>
+    <button class="newchat" onclick="newChat()">+ Новый чат</button>
+</aside>
+<main>
+    <div class="top">LORDIK AI / Новый чат</div>
+    <div class="welcome" id="welcome">
+        <h1>LORDIK AI</h1>
+        <p>Твой искусственный интеллект.</p>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="chat">
+        <input id="prompt" placeholder="Напиши сообщение..." onkeydown="if(event.key==='Enter')send()">
+        <button class="send" onclick="send()">➤</button>
+    </div>
+</main>
+<script>
+function send() {
+    const input = document.getElementById('prompt');
+    const text = input.value.trim();
+    if (!text) return;
+    document.getElementById('welcome').style.display = 'none';
+    const messages = document.getElementById('messages');
+    const user = document.createElement('div');
+    user.className = 'message user';
+    user.textContent = text;
+    messages.appendChild(user);
+    const bot = document.createElement('div');
+    bot.className = 'message bot';
+    bot.textContent = 'LORDIK AI: Интерфейс работает! Для настоящих ответов нужно подключить ИИ-модель.';
+    messages.appendChild(bot);
+    input.value = '';
+    messages.scrollTop = messages.scrollHeight;
+}
+function newChat() {
+    document.getElementById('messages').innerHTML = '';
+    document.getElementById('welcome').style.display = 'block';
+}
+</script>
+</body>
+</html>
